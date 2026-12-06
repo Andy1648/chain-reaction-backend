@@ -1153,7 +1153,7 @@ function pickRandomCategory(excludeSet, selectedPacks, rounds = TOTAL_ROUNDS, re
 }
 
 /** The newest categories a room remembers from its last game. */
-const RECENT_CATEGORIES_CAP = 60;
+const RECENT_CATEGORIES_CAP = 150; // dec6: the room memory rolls several games (roomMemory.js)
 
 /**
  * CROSS-GAME MEMORY (nov4): give a fresh game the categories the room's previous game played, so a rematch on the same
