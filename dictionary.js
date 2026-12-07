@@ -21,6 +21,13 @@ const COMMON_PROPER = new Set(
     .map((w) => w.trim().toLowerCase())
     .filter((w) => /^[a-z]+$/.test(w))
 );
+// MODERN WORDS (dec6, Andy nov4 "more accepted words in every mode"): slang, internet, tech and brand words players typed and
+// the wordlist refused (the reject log: larp, rizz, yeet, wordle, vape, ipad, minecraft…). Accepted for HUMAN submissions exactly
+// like COMMON_PROPER (the bot pool is untouched). The solo modes read the same list (frontend src/solo/words.modern.txt).
+for (const w of require('fs').readFileSync(require('path').join(__dirname, 'modernWords.txt'), 'utf8').split(/\s+/)) {
+  const n = w.trim().toLowerCase();
+  if (/^[a-z]+$/.test(n)) COMMON_PROPER.add(n);
+}
 
 // Bounded cache (fix/backend-safety). The same words get checked repeatedly, so a cache pays off —
 // but an UNbounded Map leaked memory: every distinct INVALID token (typos, gibberish — an effectively
