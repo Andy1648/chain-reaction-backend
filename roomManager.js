@@ -17,6 +17,7 @@ const {
 } = require('./gameLogic');
 
 const wordBombLogic = require('./gameLogic');
+const { rememberGame, recentFor } = require('./roomMemory');
 const categoryBlitzLogic = require('./categoryBlitzLogic');
 
 // Solo Word Bomb bot opponent. wordBombBot supplies the fake player (with a
@@ -1072,12 +1073,13 @@ function startGameInner(room, opts = {}) {
   clearRoundTimer(room);
 
   const logic = logicForGameType(room.gameType);
-  // CROSS-GAME MEMORY (nov4): what the room's last game of THIS mode showed — the next one skips it (Word Bomb combos,
-  // Category Blitz categories, MINER prompts)
-  const prev = room.game && room.game.gameType === room.gameType ? room.game : null;
-  const prevCombos = prev && prev.usedCombos ? [...prev.usedCombos] : null;
-  const prevCategories = prev && prev.usedCategories && !prev.dailyPlan ? [...prev.usedCategories] : null;
-  const prevPrompts = prev && prev.used instanceof Set ? [...prev.used] : null;
+  // CROSS-GAME MEMORY (nov4; rolling since dec6, roomMemory.js): what the room's recent games of THIS mode showed — the next one
+  // skips it (Word Bomb combos, Category Blitz categories, MINER prompts). The game being replaced rolls in first.
+  rememberGame(room);
+  const recent = recentFor(room, room.gameType);
+  const prevCombos = recent.length ? recent : null;
+  const prevCategories = recent.length ? recent : null;
+  const prevPrompts = recent.length ? recent : null;
   room.game = logic.createGame(
     room.players.map((p) => ({ id: p.id, name: p.name })),
     room.difficultyKey,
@@ -1328,6 +1330,7 @@ function resetGame(room) {
   clearTurnTimer(room);
   clearRoundTimer(room);
   clearCountdownTimeout(room);
+  rememberGame(room); // the lobby rematch keeps the room's memory (roomMemory.js) — dropping the game used to lose it
   room.game = null;
   scheduleLobbyBots(room); // back in the lobby: lobby bots may come and go again
   // The bot (if the player added one) stays in the roster across a rematch, so

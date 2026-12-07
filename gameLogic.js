@@ -365,7 +365,7 @@ function nextCombo(game, completedTurnCount) {
 }
 
 /** The newest combos a room remembers from its last game (a long game shows ~100; the pool is ~850). */
-const RECENT_COMBOS_CAP = 150;
+const RECENT_COMBOS_CAP = 450; // dec6: the room memory rolls several games (roomMemory.js)
 
 /**
  * CROSS-GAME MEMORY (nov4): give a fresh game the combos the room's previous game showed, so a rematch doesn't reopen on
