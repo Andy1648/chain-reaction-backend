@@ -8,7 +8,7 @@
 
 // newest items kept per mode: ~10 long Word Bomb games of 932 combos, ~30 Blitz games of 330 categories, ~18 MINER games of 259
 // prompts (below the deck, so a game always has fresh prompts left)
-const RECENT_CAP = { 'word-bomb': 450, 'category-blitz': 150, miner: 220 };
+const RECENT_CAP = { 'word-bomb': 450, 'category-blitz': 150, miner: 220, oddball: 200 };
 
 /** `prev` (oldest first) plus `items`, a re-shown item moved to the newest end, the newest `cap` kept. */
 function rollRecent(prev, items, cap) {
@@ -22,7 +22,7 @@ function shownBy(game) {
   if (!game) return null;
   if (game.gameType === 'word-bomb' && game.usedCombos) return [...game.usedCombos];
   if (game.gameType === 'category-blitz' && game.usedCategories && !game.dailyPlan) return [...game.usedCategories];
-  if (game.gameType === 'miner' && game.used instanceof Set) return [...game.used];
+  if ((game.gameType === 'miner' || game.gameType === 'oddball') && game.used instanceof Set) return [...game.used];
   return null;
 }
 
