@@ -4,6 +4,8 @@ const assert = require('node:assert/strict');
 const odd = require('./oddball');
 
 const CANON = require('./blitzCanon.json');
+const BLITZ_NOT = require('./blitzNot');
+const lists = require('./oddballLists');
 const game = (n = 2) => {
   const g = odd.createGame(Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` })));
   odd.startRound(g);
@@ -20,9 +22,49 @@ test('points, distance and airtime match the frontend (engine.js priorPoints, fl
   assert.ok(odd.flightMs(0) < odd.flightMs(10));
 });
 
-test('the deck: no NOT lists, every prompt ranked', () => {
-  assert.equal(odd.PROMPTS.length, 248);
-  for (const p of odd.PROMPTS) assert.ok((CANON[p] || []).length >= 6, p);
+test('the deck: no NOT lists, every prompt ranked and asked', () => {
+  assert.equal(odd.PROMPTS.length, 364);
+  for (const p of odd.PROMPTS) {
+    assert.ok(!BLITZ_NOT.isNotList(p), p);
+    assert.ok(lists.isNiche(p) || (CANON[p] || []).length >= 6, p);
+    assert.ok(lists.askFor(p).length > 2);
+  }
+});
+
+test('a game of six: known, known, kind, known, kind, any; never two kind in a row, one fan at most, nothing repeated', () => {
+  const memory = new Set(); // the room's: carried from game to game (roomMemory.js)
+  for (let n = 0; n < 300; n++) {
+    const g = odd.createGame([{ id: 'a', name: 'A' }]);
+    for (const p of memory) g.used.add(p);
+    const six = Array.from({ length: 6 }, () => odd.startRound(g));
+    for (const p of g.used) memory.add(p);
+    const levels = six.map(lists.levelOf);
+    assert.equal(new Set(six).size, 6);
+    assert.deepEqual(levels.slice(0, 5), ['known', 'known', 'kind', 'known', 'kind']);
+    assert.ok(['known', 'fan'].includes(levels[5]));
+  }
+});
+
+test('2,400 guesses written without seeing the 60 topics: at least 99% count, and a spelling is never two answers', () => {
+  const blind = require('./tests/oddballBlind.json');
+  const no = [];
+  let all = 0;
+  for (const [name, guesses] of Object.entries(blind)) {
+    for (const g of guesses) {
+      all += 1;
+      if (!odd.judge(name, g).ok) no.push(`${name}: ${g}`);
+    }
+  }
+  assert.ok(all >= 2390 && no.length <= all * 0.01, `${no.length} of ${all}: ${no.join(', ')}`);
+  assert.equal(odd.judge('Sharks', 'tiger').key, odd.judge('Sharks', 'Tiger Sharks').key);
+  assert.notEqual(odd.judge('Programming languages', 'C++').key, odd.judge('Programming languages', 'C').key);
+  assert.deepEqual([odd.judge('Sharks', 'zzqqxx').reason, odd.judge('Sharks', 'x').reason], ['not_on_list', 'too_short']);
+  assert.equal(odd.judge('Sharks', 'hamerhead').maybe, 'Great hammerhead');
+  for (let i = 0; i < 200; i++) {
+    const said = odd.botAnswer('Volcanoes', Math.random());
+    assert.ok(said === null || odd.judge('Volcanoes', said).ok, said);
+  }
+  assert.ok(odd.deepCut('Volcanoes'));
 });
 
 test('a near miss is offered and costs nothing; nonsense is refused', () => {

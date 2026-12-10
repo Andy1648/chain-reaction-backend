@@ -14,17 +14,14 @@
 'use strict';
 
 const BLITZ_LISTS = require('./blitzLists');
-const BLITZ_NOT = require('./blitzNot');
 const CANON = require('./blitzCanon.json');
 const miner = require('./miner');
+const lists = require('./oddballLists');
 
 const ROUNDS = 6;
 const MAX_PLAYERS = 8;
 
-// The MINER deck minus its NOT lists ("THING YOU SHOULDN'T LICK"): those take answers no list holds, so the players'
-// screens could not show what everybody says.
-const PROMPTS = miner.PROMPTS.filter((p) => !BLITZ_NOT.isNotList(p));
-const askFor = miner.askFor;
+const { PROMPTS, askFor } = lists;
 
 /* ---------------------------------- the rules shared with the frontend ---------------------------------- */
 
@@ -62,7 +59,7 @@ const spellings = new Map(); // category -> [[answerKey, the answer it spells]]
 function spellingsOf(category) {
   let s = spellings.get(category);
   if (!s) {
-    s = [];
+    s = lists.isNiche(category) ? lists.nicheSpellings(category) : [];
     for (const m of CANON[category] || []) for (const f of [m.canon, ...(m.aliases || [])]) s.push([BLITZ_LISTS.answerKey(f), m.canon]);
     spellings.set(category, s);
   }
@@ -70,7 +67,7 @@ function spellingsOf(category) {
 }
 /** ONE letter off a real answer (missed, extra, wrong or swapped; same first letter, 5+ letters) -> that answer, or null. */
 function nearMiss(category, raw) {
-  const t = BLITZ_LISTS.answerKey(raw);
+  const t = BLITZ_LISTS.answerKey(lists.isNiche(category) ? lists.tidy(raw) : raw);
   if (t.length < 5) return null;
   for (const [k, canon] of spellingsOf(category)) {
     if (Math.abs(k.length - t.length) > 1 || k[0] !== t[0]) continue;
@@ -87,20 +84,35 @@ function nearMiss(category, raw) {
 /** -> { ok: true, text, key, points, pct } | { ok: false, reason, maybe? } */
 function judge(category, raw) {
   const text = String(raw == null ? '' : raw).trim().slice(0, 48);
-  const j = miner.judgeAnswer(category, text);
+  const j = lists.isNiche(category) ? lists.judgeNiche(category, text) : miner.judgeAnswer(category, text);
   if (j.ok) return { ok: true, text, key: j.key, pct: j.pct, points: priorPoints(j.pct) };
   const maybe = j.reason === 'not_on_list' ? nearMiss(category, text) : null;
   return maybe ? { ok: false, reason: 'near', maybe } : { ok: false, reason: j.reason };
 }
 
+/** The ranked answers of any prompt, best known first: [{ canon, key }]. */
+function membersOf(category) {
+  if (lists.isNiche(category)) return lists.nicheMembers(category);
+  return (CANON[category] || []).map((m) => ({ canon: m.canon, key: BLITZ_LISTS.sameAnswerKey(category, m.canon) }));
+}
+
+/** What a bot says: miner.botAnswer's curve (skill 0 = the obvious head of the list, 1 = the deep end), now and then a blank. */
+function botAnswer(category, skill = 0.5, taken = new Set(), rng = Math.random) {
+  if (!lists.isNiche(category)) return miner.botAnswer(category, skill, taken, rng);
+  if (rng() < 0.07) return null;
+  const usable = membersOf(category).filter((m) => m.canon.length >= 2 && m.canon.length <= 48 && !taken.has(m.key));
+  if (!usable.length) return null;
+  return usable[Math.floor(usable.length * rng() ** (3.2 - 2 * Math.min(1, Math.max(0, skill))))].canon;
+}
+
 /** A rare answer nobody gave, for the landing card: the recognisable end of the rare band (client judge.js deepCut). */
 function deepCut(category, taken = new Set(), rng = Math.random) {
-  const members = CANON[category] || [];
+  const members = membersOf(category);
   const from = Math.ceil(members.length * 0.6);
   const to = Math.max(from + 1, Math.ceil(members.length * 0.85));
   const pool = members
     .slice(from, to)
-    .filter((m) => m.canon.length >= 3 && !taken.has(BLITZ_LISTS.sameAnswerKey(category, m.canon)));
+    .filter((m) => m.canon.length >= 3 && !taken.has(m.key));
   return pool.length ? pool[Math.floor(rng() * pool.length)].canon : null;
 }
 
@@ -115,7 +127,7 @@ const newPlayer = (p) => ({
 });
 
 function createGame(players, rng = Math.random) {
-  return { status: 'lobby', round: 0, of: ROUNDS, prompt: null, used: new Set(), taken: new Set(), players: players.map(newPlayer), launchedAt: 0, winnerIds: [], endReason: null, rng };
+  return { status: 'lobby', round: 0, of: ROUNDS, prompt: null, used: new Set(), dealt: [], taken: new Set(), players: players.map(newPlayer), launchedAt: 0, winnerIds: [], endReason: null, rng };
 }
 function addPlayer(game, p) {
   if (!game.players.some((x) => x.id === p.id)) game.players.push(newPlayer(p));
@@ -125,8 +137,7 @@ const active = (game) => game.players.filter((p) => !p.left);
 
 function startRound(game) {
   game.round += 1;
-  game.prompt = miner.pickPrompt(game.used, game.rng, PROMPTS);
-  game.used.add(game.prompt);
+  game.prompt = lists.dealNext(game.used, game.dealt, game.rng); // known, known, kind of niche, known, kind of niche, any
   game.taken = new Set();
   for (const p of game.players) { p.shot = null; p.bounce = null; p.ready = false; }
   game.status = 'aim';
@@ -251,5 +262,5 @@ module.exports = {
   askFor, priorPoints, gainFor, flightMs, judge, nearMiss, deepCut,
   createGame, addPlayer, getPlayer, active, startRound, lock, lockedIds, allLocked, launch, shotsOf, bounce, land, ready, allReady,
   finish, markLeft, snapshot, standings,
-  botAnswer: miner.botAnswer,
+  botAnswer,
 };
