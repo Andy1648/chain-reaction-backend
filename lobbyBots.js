@@ -16,9 +16,10 @@
 const { createHash } = require('node:crypto');
 const wordBombBot = require('./wordBombBot');
 const categoryBlitzBot = require('./categoryBlitzBot');
+const oddballMode = require('./oddballMode');
 const PERSONAS = require('./lobbyBotPersonas.json'); // [[name, hero, frame, rebirths], ...]
 
-const FACTORY = { 'word-bomb': wordBombBot, 'category-blitz': categoryBlitzBot };
+const FACTORY = { 'word-bomb': wordBombBot, 'category-blitz': categoryBlitzBot, oddball: oddballMode };
 
 // Pacing (ms). LOBBY_BOT_MS (tests / local runs) sets every delay to one fixed value.
 const FIXED = Number(process.env.LOBBY_BOT_MS) || 0;

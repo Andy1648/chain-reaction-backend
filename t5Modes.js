@@ -24,9 +24,11 @@ const herdMindMode = require('./t5HerdMindMode');
 const wordRaceMode = require('./wordRaceMode');
 // MINER (Andy oct26): the endless rare-answer dig that replaced DAILY BLITZ.
 const minerMode = require('./minerMode');
+// ODDBALL (dec9): the rare-answer cannon launch, 2-8 players. MINER above stays for tabs from before dec6.
+const oddballMode = require('./oddballMode');
 
 const MODES = {};
-for (const mode of [fuseMode, letterStormMode, herdMindMode, wordRaceMode, minerMode]) {
+for (const mode of [fuseMode, letterStormMode, herdMindMode, wordRaceMode, minerMode, oddballMode]) {
   MODES[mode.gameType] = mode;
 }
 
@@ -39,6 +41,8 @@ const ERROR_MESSAGES = {
   not_a_race_room: 'That room is not a Word Race.',
   not_a_miner_room: 'That room is not a MINER room.',
   not_a_miner: "You're not in this mine.",
+  not_an_oddball_room: `That room is not a ${oddballMode.MODE_NAME} room.`,
+  not_playing: "You're not in this game.",
 };
 
 module.exports = { MODES, ERROR_MESSAGES };

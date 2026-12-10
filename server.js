@@ -63,6 +63,8 @@ const {
   unspectate,
   buildSpectateSnapshot,
   handleWordSubmission,
+  handleOddball,
+  openOddballRoom,
   handleRerollCategory,
   removePlayer,
   failRoom,
@@ -217,6 +219,8 @@ function allowMessage(ws) {
   ws._msgTimes = ws._msgTimes || [];
   return slidingWindowAllow(ws._msgTimes, Date.now(), MESSAGE_WINDOW_MS, MESSAGE_LIMIT);
 }
+
+const ODD_CHAT_LINES = 4; // the client's presets (oddball/versusState.js CHAT)
 
 // Per-socket join_room throttle (vector R5): blunts room-code brute-forcing and
 // join spam without touching the far-higher global message cap.
@@ -885,6 +889,55 @@ wss.on('connection', (ws) => {
             return;
           }
           broadcastToRoom(room, buildRoomUpdatePayload(room));
+          break;
+        }
+
+        // ODDBALL: the host seats a bot; a player has nothing (SKIP) / is done with the card (NEXT).
+        case 'odd_add_bot': {
+          const room = getRoomForConnection(ws);
+          if (!room) return;
+          if (room.hostId !== ws.id) {
+            sendError(ws, 'Only the host can add a bot.', 'odd_add_bot');
+            return;
+          }
+          const result = T5_MODES.oddball.addLobbyBot(room);
+          if (result.error) {
+            sendError(ws, humanizeError(result.error), 'odd_add_bot');
+            return;
+          }
+          broadcastToRoom(room, buildRoomUpdatePayload(room));
+          break;
+        }
+        case 'odd_skip':
+        case 'odd_ready': {
+          const room = getRoomForConnection(ws);
+          if (room) handleOddball(room, ws.id, type);
+          break;
+        }
+
+        case 'odd_go_public': {
+          const room = getRoomForConnection(ws);
+          if (!room) return;
+          if (room.hostId !== ws.id) {
+            sendError(ws, 'Only the host can open the room.', 'odd_go_public');
+            return;
+          }
+          const result = openOddballRoom(room);
+          if (result.error) {
+            sendError(ws, humanizeError(result.error), 'odd_go_public');
+            return;
+          }
+          broadcastToRoom(room, buildRoomUpdatePayload(room));
+          break;
+        }
+        // QUICK CHAT: the number of a preset line, never text, so there is nothing to moderate.
+        case 'odd_chat': {
+          const room = getRoomForConnection(ws);
+          const line = payload?.line;
+          if (!room || room.gameType !== 'oddball' || !Number.isInteger(line) || line < 0 || line >= ODD_CHAT_LINES) return;
+          ws._chatTimes = ws._chatTimes || [];
+          if (!slidingWindowAllow(ws._chatTimes, Date.now(), 5000, 4)) return;
+          broadcastToRoom(room, { type: 'odd_chat', payload: { id: ws.id, line } });
           break;
         }
 
