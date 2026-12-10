@@ -13,6 +13,7 @@
 //   * Timers are cleared on start / destroy; a reset (back to lobby) schedules again. All decisions read the live room.
 'use strict';
 
+const { createHash } = require('node:crypto');
 const wordBombBot = require('./wordBombBot');
 const categoryBlitzBot = require('./categoryBlitzBot');
 const PERSONAS = require('./lobbyBotPersonas.json'); // [[name, hero, frame, rebirths], ...]
@@ -39,6 +40,20 @@ function difficultyFor(rebirths, rnd = Math.random) {
   return r < 0.45 ? 'easy' : 'medium';
 }
 
+/**
+ * The hero a persona wears. BOMB is the game's free default (dec10, Andy: "we should have a default avatar ... i dont
+ * like how everyones got avatars and its unearned"), so a hero on a newcomer looks unearned: nobody at 0 rebirths wears
+ * one, about 70% at 1-2 rebirths don't either, and the rest keep their own. Picked by the NAME (md5, the same sum the
+ * leaderboard's 096_default_hero.sql uses), so a bot wears the same face in every room and on the board.
+ */
+const BOMB_SHARE = 70; // % of the 1-2 rebirth personas still on the default
+function heroFor([name, hero, , rebirths]) {
+  if (!hero || rebirths <= 0) return 'bomb';
+  if (rebirths > 2) return hero;
+  const roll = parseInt(createHash('md5').update(String(name).toLowerCase()).digest('hex').slice(0, 8), 16) % 100;
+  return roll < BOMB_SHARE ? 'bomb' : hero;
+}
+
 /** A persona nobody in the room (nor in `elsewhere`: names seated in other rooms) already wears, or null. */
 function pickPersona(room, rnd = Math.random, elsewhere = null) {
   const taken = new Set([...room.players.map((p) => String(p.name || '').toLowerCase()), ...(elsewhere || [])]);
@@ -54,11 +69,11 @@ function makeLobbyBot(room, rnd = Math.random, elsewhere = null) {
   const factory = FACTORY[room.gameType];
   const persona = factory && pickPersona(room, rnd, elsewhere);
   if (!persona) return null;
-  const [name, hero, , rebirths] = persona;
+  const [name, , , rebirths] = persona;
   const bot = factory.createBotPlayer(difficultyFor(rebirths, rnd));
   bot.name = name;
   bot.lobbyBot = true;
-  if (hero) bot.hero = hero;
+  bot.hero = heroFor(persona);
   return bot;
 }
 
@@ -157,5 +172,6 @@ module.exports = {
   desiredBots,
   makeLobbyBot,
   difficultyFor,
+  heroFor,
   PERSONAS,
 };
