@@ -45,7 +45,7 @@ function difficultyFor(rebirths, rnd = Math.random) {
  * The hero a persona wears. BOMB is the game's free default (dec10, Andy: "we should have a default avatar ... i dont
  * like how everyones got avatars and its unearned"), so a hero on a newcomer looks unearned: nobody at 0 rebirths wears
  * one, about 70% at 1-2 rebirths don't either, and the rest keep their own. Picked by the NAME (md5, the same sum the
- * leaderboard's 096_default_hero.sql uses), so a bot wears the same face in every room and on the board.
+ * leaderboard's 098_default_hero.sql uses), so a bot wears the same face in every room and on the board.
  */
 const BOMB_SHARE = 70; // % of the 1-2 rebirth personas still on the default
 function heroFor([name, hero, , rebirths]) {
