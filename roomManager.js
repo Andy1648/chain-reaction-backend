@@ -539,6 +539,7 @@ function buildRoomUpdatePayload(room) {
       hostId: room.hostId,
       difficultyKey: room.difficultyKey,
       gameType: room.gameType,
+      isPublic: !!room.isPublic,
       // Category Blitz: host-selected packs (null = all). Lets every client mirror
       // the host's pack choice in the lobby. null until the host sends set_packs.
       selectedPacks: room.selectedPacks || null,
@@ -1093,7 +1094,7 @@ function startGameInner(room, opts = {}) {
   room.game.gameType = room.gameType;
   if (room.gameType === 'word-bomb' && prevCombos && typeof logic.applyRecentCombos === 'function') logic.applyRecentCombos(room.game, prevCombos);
   if (room.gameType === 'category-blitz' && prevCategories && typeof logic.applyRecentCategories === 'function') logic.applyRecentCategories(room.game, prevCategories);
-  if (room.gameType === 'miner' && prevPrompts && room.game.used instanceof Set) for (const pr of prevPrompts) room.game.used.add(pr); // pickPrompt skips them (it resets the deck only once all 259 are used)
+  if ((room.gameType === 'miner' || room.gameType === 'oddball') && prevPrompts && room.game.used instanceof Set) for (const pr of prevPrompts) room.game.used.add(pr); // pickPrompt skips them (it resets the deck only once all 259 are used)
   touchRoom(room); // starting a game proves the room is alive
   logInfo('game_started', {
     roomCode: room.code,
@@ -1135,6 +1136,24 @@ function startGameInner(room, opts = {}) {
   }
 
   return { room };
+}
+
+/** ODDBALL's two buttons that carry no text: SKIP (a blank goes in) and NEXT (done with the card). */
+function handleOddball(room, connectionId, type) {
+  if (!room.game || room.game.gameType !== 'oddball') return;
+  if (type === 'odd_skip') t5Modes.oddball.handleSkip(room, connectionId, t5Helpers);
+  else t5Modes.oddball.handleReady(room, connectionId, t5Helpers);
+}
+
+/** ODDBALL's lobby: "nobody here? GO PUBLIC". The host lists a private room (and lets the lobby bots in), once. */
+function openOddballRoom(room) {
+  if (room.gameType !== 'oddball') return { error: 'not_an_oddball_room' };
+  if (isGameLive(room)) return { error: 'game_already_started' };
+  room.isPublic = true;
+  room.lobbyBots = true;
+  scheduleLobbyBots(room);
+  touchRoom(room);
+  return { ok: true };
 }
 
 /**
@@ -1636,6 +1655,8 @@ module.exports = {
   addBot,
   removeBot,
   handleWordSubmission,
+  handleOddball,
+  openOddballRoom,
   handleCategoryAnswer,
   handleRerollCategory,
   removePlayer,
