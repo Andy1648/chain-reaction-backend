@@ -259,7 +259,7 @@ function standings(game) {
 
 module.exports = {
   ROUNDS, MAX_PLAYERS, PROMPTS, AIR_MS, BOUNCE_MS, DUD_MS,
-  askFor, priorPoints, gainFor, flightMs, judge, nearMiss, deepCut,
+  askFor, priorPoints, gainFor, flightMs, judge, nearMiss, membersOf, deepCut,
   createGame, addPlayer, getPlayer, active, startRound, lock, lockedIds, allLocked, launch, shotsOf, bounce, land, ready, allReady,
   finish, markLeft, snapshot, standings,
   botAnswer,

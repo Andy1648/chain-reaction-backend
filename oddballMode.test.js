@@ -4,7 +4,7 @@
 process.env.PORT = '0';
 process.env.ODD_LEAD_MS = '0';
 process.env.ODD_ROUND_MS = '1500';
-process.env.ODD_NEXT_MS = '400';
+process.env.ODD_NEXT_MS = '1500';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -61,10 +61,13 @@ async function client() {
   return c.hello();
 }
 
-const CANON = require('./blitzCanon.json');
-const obvious = (prompt) => CANON[prompt][0].canon;
-const second = (prompt) => CANON[prompt][1].canon;
-const rarest = (prompt) => CANON[prompt][CANON[prompt].length - 1].canon;
+// Answers the server takes as DIFFERENT ones, best known first, for whatever prompt it dealt: not every prompt is in
+// blitzCanon.json (56 are LONGSHOT's own), and a list may open with two spellings of one answer ("carrot", "carrots").
+const { answersOf } = require('./tests/oddballAnswers');
+const obvious = (prompt) => answersOf(prompt)[0];
+const second = (prompt) => answersOf(prompt)[1];
+const third = (prompt) => answersOf(prompt)[2];
+const rarest = (prompt) => answersOf(prompt).at(-1);
 
 async function room({ isPublic = false } = {}) {
   const a = await client();
@@ -108,7 +111,7 @@ test('secret until the launch; the same answer is a BONK; everybody sees everybo
   assert.deepEqual((await a.waitFor('odd_result')).payload.accepted, true);
   const locked = await b.waitFor('odd_locked');
   assert.deepEqual(locked.payload, { ids: [a.id], total: 2 });
-  assert.equal(b.received.some((m) => JSON.stringify(m).toLowerCase().includes(`"answer":"${word}"`)), false, "B never sees A's answer early");
+  assert.equal(b.received.some((m) => JSON.stringify(m).toLowerCase().includes(`"answer":"${word.toLowerCase()}"`)), false, "B never sees A's answer early");
   b.send('submit_word', { word });
   const [la, lb] = await Promise.all([a.waitFor('odd_launch'), b.waitFor('odd_launch')]);
   assert.deepEqual(la.payload, lb.payload);
@@ -126,7 +129,7 @@ test('the bounce: private verdict, public flight, both landings agree; NEXT from
   assert.equal(res.payload.accepted, true);
   const seen = await b.waitFor('odd_bounce');
   assert.equal(seen.payload.id, a.id);
-  a.send('submit_word', { word: CANON[p][2].canon });
+  a.send('submit_word', { word: third(p) });
   assert.equal((await a.waitFor('odd_result', 6000, (m) => !m.payload.accepted)).payload.reason, 'already_locked');
   const [da, db] = await Promise.all([a.waitFor('odd_land', 9000), b.waitFor('odd_land', 9000)]);
   assert.deepEqual(da.payload.players, db.payload.players);
@@ -136,8 +139,8 @@ test('the bounce: private verdict, public flight, both landings agree; NEXT from
   a.send('odd_ready');
   assert.deepEqual((await b.waitFor('odd_ready')).payload, { ids: [a.id], total: 2 });
   b.send('odd_ready');
-  assert.equal((await a.waitFor('odd_round', 2000)).payload.round, 2);
-  assert.ok(Date.now() - t0 < 350, 'nobody waits when everybody is ready');
+  assert.equal((await a.waitFor('odd_round')).payload.round, 2);
+  assert.ok(Date.now() - t0 < 1200, 'nobody waits when everybody is ready'); // the wait itself is 1500
 });
 
 test('six prompts with nobody pressing anything: it runs itself to the results, SKIP and silence are blanks', async () => {
