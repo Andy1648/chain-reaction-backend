@@ -4,7 +4,7 @@
 // nov21: "make bots (who create lobbies) even more believable and realistic").
 //
 // THE RULE
-//   * THE MIX: while people are looking at the list, the house keeps a few LIVE games (3-5) and a few OPEN lobbies (1-2),
+//   * THE MIX: while people are looking at the list, the house keeps a few LIVE games (3-5) and a few OPEN lobbies (2-3),
 //     each target re-rolled every few minutes, so two refreshes never look the same. Real public rooms count against
 //     the targets (a real waiting room is one fewer house lobby; a real live game, one fewer house game).
 //   * A HOUSE LOBBY LIVES BY THE SAME CLOCK AS A REAL ONE (nov21). A real public lobby with 2+ players always shows
@@ -46,7 +46,7 @@ const S = (ms) => Math.max(1, Math.round(ms * SCALE));
 
 // the mix
 const LIVE_TARGET = [3, 5];
-const OPEN_TARGET = [1, 2];
+const OPEN_TARGET = [2, 3]; // dec10: was 1-2, the lobbies are the rows whose count moves
 const RETARGET = [180000, 480000]; // the targets re-roll this often
 const HOUSE_LIVE_MAX = Number(process.env.HOUSE_LIVE_MAX) || 5; // hard cap on concurrent house games
 const HOUSE_CAP = 8; // hard cap on house rooms
@@ -57,7 +57,7 @@ const COLD_MS = 45000; // after a cold look: missing live games open already und
 // pacing (ms, before SCALE)
 const OPEN_WAIT = [2000, 15000]; // a sweep that may open a room waits this long first
 const IDLE_LIFETIME = [90000, 480000]; // an idle lobby's host gives up after this long alone
-const VISIT_GAP = [20000, 110000]; // an idle lobby: someone drops in about this often…
+const VISIT_GAP = [9000, 45000]; // an idle lobby: someone drops in about this often (dec10: was 20-110 s)…
 const VISIT_STAY = [0.2, 0.6]; // …and leaves after this share of the clock (before it fires)
 const FIRST_ARRIVAL = [2500, 14000]; // a gathering lobby: its first arrival after the host
 const LINGER_GAP = [5000, 20000]; // a gathering lobby at its size: someone may still leave

@@ -393,6 +393,17 @@ function watchState(room, watchAll) {
   return { canSpectate: watch === 'open', watch };
 }
 
+/**
+ * A live game's one moving number for its list row (dec10, Andy: "the number of ppl in room should actively update or they
+ * look like bots"): how many are still in (Word Bomb) or the round it is on (Category Blitz). Real state, nothing else.
+ */
+function liveProgress(room) {
+  const g = room.game;
+  if (room.gameType === 'category-blitz' && Number.isFinite(g.currentRound)) return { round: g.currentRound };
+  if (room.gameType === 'word-bomb' && Array.isArray(g.players)) return { left: g.players.filter((p) => !p.eliminated).length };
+  return {};
+}
+
 function listPublicRooms({ withLive = false, watchAll = false, note = true } = {}) {
   if (note) houseRooms.noteListed(houseDeps); // someone is looking at the list: the house stays lively (houseRooms.js)
   const out = [];
@@ -416,7 +427,7 @@ function listPublicRooms({ withLive = false, watchAll = false, note = true } = {
       // a game that just ended (results on screen, still joinable for the rematch) is FINISHED, not waiting (FE #741)
       status: live ? 'playing' : room.game && room.game.status === 'finished' ? 'finished' : 'waiting',
       spectators: (room.spectators || []).length,
-      ...(live ? watchState(room, watchAll) : {}),
+      ...(live ? { ...watchState(room, watchAll), ...liveProgress(room) } : {}),
       // a lobby counting down to its auto-start: the row says STARTS IN
       ...(!live && room.autoStartAt ? { startsInMs: Math.max(0, room.autoStartAt - Date.now()) } : {}),
       hostName: host ? host.name : null,

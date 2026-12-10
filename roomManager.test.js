@@ -516,3 +516,17 @@ test('BA1: a choking bot CONCEDES within ~6 s instead of sitting out the whole 1
     _resetRoomsForTesting();
   }
 });
+
+test('dec10: a live room row carries its one moving number - players left (Word Bomb) / the round (Category Blitz)', () => {
+  const wb = createRoom(conn(), 'Host', true).room;
+  joinRoom(wb.code, conn(), 'P1');
+  wb.game = { gameType: 'word-bomb', status: 'playing', players: [{ id: 'a' }, { id: 'b', eliminated: true }, { id: 'c' }] };
+  const cb = createRoom(conn(), 'Host2', true).room;
+  cb.gameType = 'category-blitz';
+  cb.game = { gameType: 'category-blitz', status: 'playing', currentRound: 4, players: [] };
+  const by = Object.fromEntries(listPublicRooms({ withLive: true, watchAll: true }).map((r) => [r.code, r]));
+  assert.equal(by[wb.code].left, 2);
+  assert.equal(by[cb.code].round, 4);
+  assert.equal('left' in by[cb.code], false);
+  wb.game = null; cb.game = null;
+});
