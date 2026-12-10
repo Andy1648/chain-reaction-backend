@@ -204,3 +204,10 @@ test('the lobby: the host opens a private room to everyone, and quick chat is a 
   b.send('odd_chat', { line: 2 });
   assert.deepEqual((await a.waitFor('odd_chat')).payload, { id: b.id, line: 2 });
 });
+
+test('nothing a player reads says the old name: error texts and the bots\' own names (dec10: ODDBALL became LONGSHOT)', () => {
+  const { ERROR_MESSAGES, MODES } = require('./t5Modes');
+  const bots = Array.from({ length: 60 }, () => MODES.oddball.createBotPlayer('medium').name);
+  for (const text of [...Object.entries(ERROR_MESSAGES).filter(([k]) => !k.includes('miner')).map(([, v]) => v), ...bots]) assert.doesNotMatch(text, /odd\s*ball|miner/i);
+  assert.equal(ERROR_MESSAGES.not_an_oddball_room, 'That room is not a LONGSHOT room.');
+});

@@ -41,7 +41,7 @@ const ERROR_MESSAGES = {
   not_a_race_room: 'That room is not a Word Race.',
   not_a_miner_room: 'That room is not a MINER room.',
   not_a_miner: "You're not in this mine.",
-  not_an_oddball_room: 'That room is not an ODDBALL room.',
+  not_an_oddball_room: `That room is not a ${oddballMode.MODE_NAME} room.`,
   not_playing: "You're not in this game.",
 };
 

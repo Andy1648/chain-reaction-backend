@@ -27,6 +27,7 @@ const odd = require('./oddball');
 const { logError } = require('./logger');
 
 const GAME_TYPE = 'oddball';
+const MODE_NAME = 'LONGSHOT'; // what a player reads (the frontend's src/oddball/name.js); GAME_TYPE stays on the wire
 const COUNTDOWN_MS = 3000; // mirrors roomManager's COUNTDOWN_DELAY_MS; only used to PREDICT goAt
 // Test hooks shorten the clocks for harnesses. Never set in production.
 const num = (name, fallback) => (Number.isFinite(parseInt(process.env[name], 10)) ? parseInt(process.env[name], 10) : fallback);
@@ -271,6 +272,7 @@ function spectateSnapshot(room) {
 
 module.exports = {
   gameType: GAME_TYPE,
+  MODE_NAME,
   minPlayers: 1, // a lone player is fine: bots fill the sky at launch
   logic, start, handleSubmit, handleLeave, spectateSnapshot,
   handleSkip, handleReady, addLobbyBot, createBotPlayer,
