@@ -273,19 +273,19 @@ test('combo difficulty pressure ramps up with completedTurnCount and clamps', ()
   // Mirrors the computeTimerForTurn tests: a deterministic curve read off the
   // same completedTurnCount signal. Negative early (favours short combos),
   // crosses 0 at the neutral point, clamps positive late (favours long combos).
-  assert.equal(comboDifficultyPressure(0), -1.0, 'turn 0 starts fully short-favoured');
-  assert.equal(comboDifficultyPressure(8), -0.5, 'ramps linearly toward neutral');
-  assert.equal(comboDifficultyPressure(16), 0, 'neutral at ~turn 16');
-  assert.equal(comboDifficultyPressure(24), 0.5, 'keeps ramping toward hard');
-  assert.equal(comboDifficultyPressure(32), 1.0, 'reaches the max around turn 32');
+  assert.equal(comboDifficultyPressure(0), -1.5, 'turn 0 starts fully short-favoured');
+  assert.equal(comboDifficultyPressure(8), -1.0, 'ramps linearly toward neutral');
+  assert.equal(comboDifficultyPressure(16), -0.5, 'still leans short mid-game');
+  assert.equal(comboDifficultyPressure(24), 0, 'neutral at ~turn 24');
+  assert.equal(comboDifficultyPressure(32), 0.2, 'reaches the max around turn 27');
 
   // Strictly monotonic non-decreasing, and clamped at the max far ahead.
   assert.ok(
     comboDifficultyPressure(5) < comboDifficultyPressure(20),
     'pressure should increase with progress'
   );
-  assert.equal(comboDifficultyPressure(500), 1.0, 'should stay clamped at the max');
-  assert.equal(comboDifficultyPressure(-5), -1.0, 'guards against negative turn counts');
+  assert.equal(comboDifficultyPressure(500), 0.2, 'should stay clamped at the max');
+  assert.equal(comboDifficultyPressure(-5), -1.5, 'guards against negative turn counts');
 });
 
 test('pickRandomCombo skews to longer combos as completedTurnCount rises', () => {
@@ -407,4 +407,17 @@ test('endRound sampleAnswers is [] when the category has no accept-list', () => 
   const game = makeBlitzGame('__test_no_such_category__');
   const snapshot = categoryBlitzLogic.endRound(game);
   assert.deepEqual(snapshot.sampleAnswers, []);
+});
+
+test('batch 7: 1,300+ unique combos, and every one sits in plenty of real words', () => {
+  const words = require('node:fs')
+    .readFileSync(require('node:path').join(__dirname, 'botWords.txt'), 'utf8')
+    .split(/\s+/)
+    .filter(Boolean);
+  assert.ok(COMBOS.length >= 1300, `only ${COMBOS.length} combos`);
+  assert.equal(new Set(COMBOS).size, COMBOS.length, 'no duplicates');
+  assert.ok(COMBOS.filter((c) => c.length === 4).length >= 200, 'plenty of 4-letter chunks');
+  // the bot answers from this same list, so a combo with a handful of hits would stall it as well as the players
+  const thin = COMBOS.filter((c) => words.filter((w) => w.includes(c)).length < 5);
+  assert.deepEqual(thin, []);
 });
