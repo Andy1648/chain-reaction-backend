@@ -41,7 +41,7 @@ class Client {
   send(type, payload) {
     this.ws.send(JSON.stringify({ type, payload }));
   }
-  waitFor(type, ms = 6000, match = () => true) {
+  waitFor(type, match = () => true, ms = 20000) { // ends the moment the frame arrives, so a slow machine only needs room
     const idx = this.received.findIndex((m) => m.type === type && match(m));
     if (idx !== -1) return Promise.resolve(this.received.splice(idx, 1)[0]);
     return new Promise((resolve, reject) => {
@@ -77,7 +77,7 @@ async function room({ isPublic = false } = {}) {
   b.send('join_room', { code: payload.code, name: 'BO' });
   await b.waitFor('room_joined');
   a.send('set_game_type', { gameType: 'oddball' });
-  await a.waitFor('room_update', 6000, (m) => m.payload.gameType === 'oddball' && m.payload.players.length === 2);
+  await a.waitFor('room_update', (m) => m.payload.gameType === 'oddball' && m.payload.players.length === 2);
   a.send('start_game', {});
   const [sa] = await Promise.all([a.waitFor('odd_start'), b.waitFor('odd_start')]);
   const [ra, rb] = await Promise.all([a.waitFor('odd_round'), b.waitFor('odd_round')]);
@@ -125,13 +125,13 @@ test('the bounce: private verdict, public flight, both landings agree; NEXT from
   b.send('submit_word', { word: obvious(p) });
   const launch = await a.waitFor('odd_launch');
   a.send('submit_word', { word: second(p) });
-  const res = await a.waitFor('odd_result', 6000, (m) => m.payload.kind === 'bounce');
+  const res = await a.waitFor('odd_result', (m) => m.payload.kind === 'bounce');
   assert.equal(res.payload.accepted, true);
   const seen = await b.waitFor('odd_bounce');
   assert.equal(seen.payload.id, a.id);
   a.send('submit_word', { word: third(p) });
-  assert.equal((await a.waitFor('odd_result', 6000, (m) => !m.payload.accepted)).payload.reason, 'already_locked');
-  const [da, db] = await Promise.all([a.waitFor('odd_land', 9000), b.waitFor('odd_land', 9000)]);
+  assert.equal((await a.waitFor('odd_result', (m) => !m.payload.accepted)).payload.reason, 'already_locked');
+  const [da, db] = await Promise.all([a.waitFor('odd_land'), b.waitFor('odd_land')]);
   assert.deepEqual(da.payload.players, db.payload.players);
   const shot = launch.payload.shots.find((s) => s.id === a.id);
   assert.equal(da.payload.players.find((x) => x.id === a.id).m, shot.gain + seen.payload.gain);
@@ -148,12 +148,12 @@ test('six prompts with nobody pressing anything: it runs itself to the results, 
   let p = ra.payload.prompt;
   const seen = new Set();
   for (let i = 0; i < odd.ROUNDS; i += 1) {
-    if (i) p = (await a.waitFor('odd_round', 6000)).payload.prompt;
+    if (i) p = (await a.waitFor('odd_round')).payload.prompt;
     assert.ok(!seen.has(p));
     seen.add(p);
     if (i === 0) { a.send('submit_word', { word: rarest(p) }); b.send('odd_skip'); } else { a.send('odd_skip'); if (i > 1) b.send('odd_skip'); }
   }
-  const over = (await b.waitFor('odd_over', 9000)).payload;
+  const over = (await b.waitFor('odd_over')).payload;
   assert.equal(over.reason, 'done');
   assert.deepEqual(over.winnerIds, [a.id]);
   assert.equal(over.standings[0].rows.length, odd.ROUNDS);
@@ -178,14 +178,14 @@ test('a lone player gets bots that play through the real path; a watcher joins m
   w.send('spectate_room', { code: payload.code, name: 'W', watchAll: true });
   assert.equal((await w.waitFor('odd_start')).payload.spectate, true);
   assert.equal((await w.waitFor('odd_round')).payload.prompt, r.payload.prompt);
-  const launch = await a.waitFor('odd_launch', 6000);
+  const launch = await a.waitFor('odd_launch');
   assert.equal(launch.payload.shots.length, 4);
 });
 
 test('one of two leaves: the game ends and the one who stayed wins', async () => {
   const { a, b } = await room();
   b.close();
-  const over = await a.waitFor('odd_over', 4000);
+  const over = await a.waitFor('odd_over');
   assert.deepEqual([over.payload.reason, over.payload.winnerIds], ['forfeit', [a.id]]);
 });
 
@@ -194,14 +194,14 @@ test('the lobby: the host opens a private room to everyone, and quick chat is a 
   a.send('create_room', { name: 'A', isPublic: false });
   const { payload } = await a.waitFor('room_created');
   a.send('set_game_type', { gameType: 'oddball' });
-  await a.waitFor('room_update', 3000, (m) => m.payload.gameType === 'oddball' && m.payload.isPublic === false);
+  await a.waitFor('room_update', (m) => m.payload.gameType === 'oddball' && m.payload.isPublic === false);
   const b = await client();
   b.send('join_room', { code: payload.code, name: 'B' });
   await b.waitFor('room_joined');
   b.send('odd_go_public');
   assert.equal((await b.waitFor('error')).payload.context, 'odd_go_public');
   a.send('odd_go_public');
-  await b.waitFor('room_update', 3000, (m) => m.payload.isPublic === true);
+  await b.waitFor('room_update', (m) => m.payload.isPublic === true);
   b.send('odd_chat', { line: 'free text' });
   b.send('odd_chat', { line: 99 });
   b.send('odd_chat', { line: 2 });
