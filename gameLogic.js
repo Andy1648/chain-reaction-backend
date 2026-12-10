@@ -165,6 +165,39 @@ const COMBOS = [
   'usi', 'ema', 'ved', 'ode', 'ues', 'cks', 'evi', 'rov', 'arg', 'pon', 'eni', 'asi', 'nch', 'ffi', 'rce', 'ory',
   'mpo', 'ean', 'uit', 'ept', 'cts', 'rne', 'ima', 'exc', 'lls', 'ena', 'oth', 'oca', 'ela', 'egi', 'ega', 'ume',
   'rts', 'atu', 'oss', 'rds', 'efe', 'rde', 'ece', 'ays', 'rth', 'cus', 'rro',
+  // ---- content-expand batch 7 (Andy dec9 "we need a lot more combos for word bomb"). The pool was 649 three-letter
+  // combos and only FIVE longer ones, so turns looked alike: this adds 4-letter CHUNKS players recognise (ough, ness,
+  // stru, fire) plus the rest of the 2s and 3s. Floors in botWords.txt (whole list / its 5,000 most common words):
+  // 2-letter >= 15 / 6, 3-letter >= 20 / 8, 4-letter >= 15 / 5 - or, for chunks that are words themselves, 40+ entries
+  // of the everyday dictionary ----
+  'gy', 'ax', 'ka', 'ym', 'eu', 'za', 'ox', 'my', 'lf', 'yo', 'lp', 'tw', 'eh', 'yc', 'az', 'lk', 'ek', 'fy', 'iq',
+  'aci', 'add', 'aff', 'aph', 'arl', 'arn', 'atc', 'ats', 'avi', 'ban', 'bas', 'bat', 'bea', 'blo', 'cam', 'cce',
+  'cco', 'cel', 'cep', 'cie', 'cip', 'clu', 'cov', 'ctu', 'dan', 'dar', 'dea', 'dep', 'det', 'dev', 'die', 'dif',
+  'dir', 'div', 'dow', 'eac', 'eam', 'ech', 'edu', 'eer', 'efi', 'elo', 'els', 'epa', 'epr', 'erc', 'erf', 'esc',
+  'esp', 'eth', 'fec', 'fie', 'fir', 'flo', 'fol', 'fun', 'gar', 'gat', 'get', 'gge', 'hap', 'has', 'hat', 'hem',
+  'hen', 'hic', 'hil', 'hop', 'hos', 'hot', 'ibe', 'ibi', 'ibl', 'ike', 'imi', 'inn', 'ior', 'iou', 'iso', 'ith',
+  'ito', 'itt', 'jec', 'lab', 'lai', 'lde', 'lem', 'loa', 'loo', 'lve', 'mbe', 'mea', 'mem', 'mmi', 'mou', 'mpa',
+  'ncy', 'new', 'oce', 'odu', 'ogr', 'olu', 'oma', 'omo', 'onc', 'onf', 'onv', 'opp', 'opt', 'orc', 'oto', 'ott',
+  'oug', 'ovi', 'ows', 'pai', 'pic', 'plo', 'ppl', 'ppo', 'pur', 'put', 'ras', 'rga', 'rid', 'rim', 'rke', 'rks',
+  'rme', 'rmi', 'rni', 'roa', 'rob', 'rog', 'rry', 'ruc', 'rvi', 'sat', 'sch', 'set', 'sic', 'som', 'sou', 'ssa',
+  'sso', 'stu', 'sul', 'sum', 'tac', 'tag', 'tea', 'tis', 'too', 'try', 'tti', 'tua', 'tud', 'tut', 'uar', 'uat',
+  'ubl', 'ubs', 'udi', 'ule', 'ull', 'upp', 'uri', 'urr', 'uto', 'vic', 'vid', 'vie', 'vio', 'wal', 'way', 'whe',
+  'xpe', 'yer', 'zed',
+  'ring', 'comp', 'ding', 'tive', 'ance', 'inte', 'ling', 'ical', 'ally', 'ence', 'cons', 'ster', 'over', 'ture',
+  'sing', 'rate', 'king', 'cont', 'comm', 'pres', 'spec', 'ther', 'port', 'ator', 'tran', 'form', 'ress', 'vers',
+  'lect', 'ties', 'tors', 'stra', 'late', 'dent', 'tain', 'disc', 'line', 'stri', 'part', 'serv', 'ount', 'stic',
+  'ness', 'stan', 'ying', 'reat', 'cent', 'coun', 'rest', 'pect', 'side', 'ving', 'ever', 'trac', 'sure', 'rect',
+  'scri', 'land', 'conf', 'grap', 'here', 'cess', 'ient', 'char', 'work', 'stor', 'sign', 'ship', 'pers', 'coll',
+  'stru', 'arch', 'tern', 'rent', 'ange', 'vent', 'prov', 'cond', 'miss', 'stat', 'call', 'arti', 'mini', 'anti',
+  'ches', 'conc', 'ious', 'prop', 'tent', 'rain', 'mark', 'wing', 'elec', 'crea', 'tric', 'sent', 'conv', 'duct',
+  'book', 'ping', 'prin', 'ligh', 'ible', 'dist', 'less', 'expe', 'mate', 'posi', 'ward', 'aint', 'ized', 'ough',
+  'plan', 'hand', 'sist', 'time', 'list', 'gene', 'ject', 'ower', 'medi', 'visi', 'vert', 'para', 'read', 'ages',
+  'tory', 'stre', 'tant', 'chin', 'pend', 'rant', 'mber', 'lace', 'roun', 'test', 'ular', 'orga', 'pose', 'expl',
+  'ease', 'ware', 'oper', 'oint', 'play', 'atch', 'tect', 'ense', 'vest', 'plac', 'edit', 'head', 'radi', 'cove',
+  'lish', 'tage', 'brea', 'tend', 'loca', 'hous', 'clos', 'athe', 'rage', 'ball', 'back', 'some', 'heat', 'thin',
+  'grou', 'thro', 'gree', 'urse', 'erse', 'aste', 'ater', 'atte', 'ette', 'icke', 'stro', 'illa', 'shin', 'phon',
+  'wood', 'mist', 'wate', 'fish', 'ttle', 'clas', 'scre', 'unch', 'acke', 'ocke', 'star', 'fire', 'ream', 'foot',
+  'wall', 'lion', 'long', 'cree', 'otte', 'flow', 'trip', 'shar',
 ];
 
 // ---- Escalating combo difficulty ----
@@ -180,16 +213,17 @@ const COMBOS = [
 // `pressure(turns) = min(BASE + turns * PER_TURN, MAX)` is a straight ramp
 // clamped at the top, mirroring how computeTimerForTurn's linear decay is clamped
 // at a floor. With the constants below:
-//   turn 0   -> -1.00  short combos weighted ~e per length step BELOW the pivot
-//   turn 16  ->  0.00  neutral - length stops biasing selection
-//   turn 32+ -> +1.00  long combos weighted ~e per length step ABOVE the pivot
+//   turn 0   -> -1.50  short combos weighted ~e^1.5 per length step BELOW the pivot
+//   turn 24  ->  0.00  neutral - length stops biasing selection
+//   turn 27+ -> +0.20  long combos slightly favoured (dec9, batch 7: the pool itself now leans long, so a
+//                      stronger push made late rounds much harder than before; medians match the old curve)
 // So the first few turns are clearly-but-not-brutally easy (a length-4 combo is
 // ~e^2 ~7x rarer than a length-2 one), it's roughly even around the mid-game, and
 // late game leans hard. Tune the four constants to taste.
 const COMBO_DIFFICULTY_PIVOT_LEN = 3; // length kept weight-neutral (exp(0) = 1)
-const COMBO_PRESSURE_BASE = -1.0; // pressure at turn 0 (favours short)
-const COMBO_PRESSURE_PER_TURN = 0.0625; // +1.0 over 16 turns -> neutral at ~turn 16
-const COMBO_PRESSURE_MAX = 1.0; // clamp (reached ~turn 32; favours long)
+const COMBO_PRESSURE_BASE = -1.5; // pressure at turn 0 (favours short)
+const COMBO_PRESSURE_PER_TURN = 0.0625; // +1.0 over 16 turns -> neutral at ~turn 24
+const COMBO_PRESSURE_MAX = 0.2; // clamp (reached ~turn 27; favours long)
 
 /**
  * The length-weighting "pressure" for a given number of completed turns. Pure and
@@ -216,7 +250,7 @@ function comboDifficultyPressure(completedTurnCount) {
 // contains the combo" test players must satisfy. Computed ONCE, lazily, cached.
 // If the corpus can't be read we fall back to plain length (no behaviour change).
 const COMBO_RARITY_SCALE = 1.0; // ln(baseline/pool) -> bonus, before clamping
-const COMBO_RARITY_BONUS_MAX = 2.0; // a tiny pool adds at most ~2 effective lengths
+const COMBO_RARITY_BONUS_MAX = 1.2; // a tiny pool adds at most ~1 effective length
 // Baseline percentile: pools at/above this are "common" (bonus 0); smaller pools
 // earn a growing bonus. Set high (not the median) because many curated combos are
 // deliberately small-pool, which drags the median down to where a genuinely hard
@@ -251,7 +285,8 @@ function _computeEffLenCache() {
         0,
         Math.min(COMBO_RARITY_BONUS_MAX, COMBO_RARITY_SCALE * Math.log(baseline / pool))
       );
-      cache.set(c, c.length + bonus);
+      // a 4-letter chunk counts as a 3: its pool size already says how hard it is (batch 7)
+      cache.set(c, Math.min(c.length, 3) + bonus);
     }
     return cache;
   } catch (err) {
@@ -285,7 +320,7 @@ function comboEffectiveLength(combo) {
 function pickRandomCombo(excludeCombo, completedTurnCount = 0, usedCombos = null, recentCombos = null) {
   let pool = excludeCombo ? COMBOS.filter((c) => c !== excludeCombo) : COMBOS;
   // NO REPEATS IN A GAME (Andy oct14): skip every combo this game has already shown.
-  // Only once all ~700 are used (never in practice) does it fall back to "not the last one".
+  // Only once all ~1,300 are used (never in practice) does it fall back to "not the last one".
   if (usedCombos && usedCombos.size) {
     const fresh = pool.filter((c) => !usedCombos.has(c));
     if (fresh.length) pool = fresh;
@@ -364,7 +399,7 @@ function nextCombo(game, completedTurnCount) {
   return combo;
 }
 
-/** The newest combos a room remembers from its last game (a long game shows ~100; the pool is ~850). */
+/** The newest combos a room remembers from its last game (a long game shows ~100; the pool is ~1,300). */
 const RECENT_COMBOS_CAP = 450; // dec6: the room memory rolls several games (roomMemory.js)
 
 /**
