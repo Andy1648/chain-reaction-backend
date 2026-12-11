@@ -133,3 +133,19 @@ test('a room never waits for a bot to press NEXT', () => {
   odd.ready(g, 'p0');
   assert.equal(odd.allReady(g), true);
 });
+
+test('every prompt that can be dealt plays: a first answer each, a different one bounces, the same one again does not', () => {
+  const { answersOf } = require('./tests/oddballAnswers');
+  for (const prompt of lists.PROMPTS) {
+    const a = answersOf(prompt);
+    assert.ok(a.length >= 4, `${prompt}: ${a.length} different answers`);
+    const g = odd.createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]);
+    odd.startRound(g);
+    g.prompt = prompt;
+    assert.equal(odd.lock(g, 'a', a.at(-1)).accepted, true, `${prompt}: ${a.at(-1)}`);
+    assert.equal(odd.lock(g, 'b', a[0]).accepted, true, `${prompt}: ${a[0]}`);
+    odd.launch(g, 0);
+    assert.equal(odd.bounce(g, 'a', a[0], 0).reason, 'already_used', `${prompt}: ${a[0]} again`);
+    assert.equal(odd.bounce(g, 'a', a[1], 0).accepted, true, `${prompt}: ${a[1]}`);
+  }
+});
