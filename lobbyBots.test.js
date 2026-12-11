@@ -168,3 +168,30 @@ test('skill follows the persona: veterans lean hard, newcomers easy', () => {
   assert.ok(easy > 120 && easy < 240, `newcomer easy ${easy}/400`);
   assert.equal(lobbyBots.difficultyFor(1, () => 0.99), 'medium');
 });
+
+test('DEFAULT HERO: 0 rebirths wears BOMB, most of 1-2 do, a veteran keeps their own - and a name never changes its mind', () => {
+  const share = { zero: [], low: [] };
+  for (const p of lobbyBots.PERSONAS) {
+    const [, hero, , rebirths] = p;
+    const worn = lobbyBots.heroFor(p);
+    assert.equal(worn, lobbyBots.heroFor(p), 'stable');
+    if (rebirths <= 0) share.zero.push(worn);
+    else if (rebirths <= 2) {
+      assert.ok(worn === 'bomb' || worn === hero);
+      share.low.push(worn);
+    } else assert.equal(worn, hero);
+  }
+  assert.ok(share.zero.length > 100 && share.zero.every((h) => h === 'bomb'));
+  const pct = (100 * share.low.filter((h) => h === 'bomb').length) / share.low.length;
+  assert.ok(pct > 60 && pct < 80, `${pct.toFixed(0)}% of the 1-2 rebirth personas wear BOMB`);
+  assert.equal(lobbyBots.heroFor(['someone', null, null, 9]), 'bomb', 'a persona with no hero');
+});
+
+test('DEFAULT HERO: the bot that sits down wears that rule\'s hero', () => {
+  const room = createRoom(conn(), 'ANNA', true, { lobbyBots: true }).room;
+  const byName = new Map(lobbyBots.PERSONAS.map((p) => [p[0], p]));
+  for (let i = 0; i < 60; i += 1) {
+    const bot = lobbyBots.makeLobbyBot(room);
+    assert.equal(bot.hero, lobbyBots.heroFor(byName.get(bot.name)));
+  }
+});

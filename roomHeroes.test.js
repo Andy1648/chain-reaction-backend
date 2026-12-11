@@ -123,6 +123,13 @@ test('set_hero: variants pass, junk is refused with a clean error, a repeat is a
   a.send('set_hero', { hero: 'riot-elite' });
   assert.equal(seat(await a.waitFor('room_update'), a.id).hero, 'riot-elite');
 
+  await new Promise((r) => setTimeout(r, 450)); // past the per-player throttle
+  a.send('set_hero', { hero: 'bomb' }); // the default (dec10)
+  assert.equal(seat(await a.waitFor('room_update'), a.id).hero, 'bomb');
+  await new Promise((r) => setTimeout(r, 450));
+  a.send('set_hero', { hero: 'riot-elite' });
+  await a.waitFor('room_update');
+
   for (const bad of ['<script>', 'MECHA', 'a', 'x'.repeat(40), 42, null]) {
     a.send('set_hero', { hero: bad });
     const err = await a.waitFor('error');
