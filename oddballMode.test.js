@@ -24,6 +24,8 @@ class Client {
     this.waiters = [];
     this.ws.on('message', (raw) => {
       const msg = JSON.parse(raw.toString());
+      // a current client's screen says it is live as soon as the game is dealt (dec16: prompt 1 waits for it, capped)
+      if (msg.type === 'odd_start' && !msg.payload.spectate && !this.noReady) this.ws.send(JSON.stringify({ type: 'client_ready', payload: {} }));
       const i = this.waiters.findIndex((w) => w.type === msg.type && w.match(msg));
       if (i !== -1) {
         const [w] = this.waiters.splice(i, 1);
