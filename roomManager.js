@@ -91,6 +91,10 @@ const MAX_PLAYERS_PER_ROOM = 8;
 // countdown to be safe. The round_start / turn_update message is still sent
 // immediately so the countdown can play; only the timer waits.
 const COUNTDOWN_DELAY_MS = 3000;
+// FIRST-TURN READY HOLD (dec16): Word Bomb's turn 1 clock waits for every connected human to say client_ready (sent
+// when their input goes live), and never longer than this - one dead or old client can't stall a room. Measured on a
+// Fast 3G + 4x CPU Chromebook profile: the client went typeable ~9 s after game_started, with the timer already at 5/14.
+const READY_CAP_MS = 8000;
 
 // PAUSE TO LEARN (Word Bomb, frontend P9c): when a turn BLOWS UP (the timer ran out), the bomb holds this long before
 // the next turn's timer starts, so the player who went out can read one valid word for the fragment they missed
@@ -710,6 +714,11 @@ function clearCountdownTimeout(room) {
     clearTimeout(room.countdownTimeout);
     room.countdownTimeout = null;
   }
+  if (room.readyCapTimeout) {
+    clearTimeout(room.readyCapTimeout);
+    room.readyCapTimeout = null;
+  }
+  room.readyGate = null;
 }
 
 /**
@@ -724,6 +733,53 @@ function scheduleTimerAfterCountdown(room, startFn) {
     // Timer context: a throw in the start function must fail this room only.
     guardRoom(room, 'countdown_start_error', () => startFn(room));
   }, COUNTDOWN_DELAY_MS);
+}
+
+/**
+ * Word Bomb turn 1 (dec16): like scheduleTimerAfterCountdown, but the clock starts at
+ * max(the 3 s countdown, every connected human's client_ready), capped at READY_CAP_MS.
+ * A client that never sends client_ready (an old bundle) gets the cap. Any clearTurnTimer /
+ * clearCountdownTimeout (a word accepted during the hold, a skip, a rematch, the room closing)
+ * drops the gate with the countdown.
+ */
+function scheduleFirstTurnAfterReady(room, startFn) {
+  clearCountdownTimeout(room);
+  const gate = { startFn, countdownDone: false, ready: new Set() };
+  room.readyGate = gate;
+  room.countdownTimeout = setTimeout(() => {
+    room.countdownTimeout = null;
+    gate.countdownDone = true;
+    releaseReadyGate(room, false);
+  }, COUNTDOWN_DELAY_MS);
+  room.readyCapTimeout = setTimeout(() => {
+    room.readyCapTimeout = null;
+    releaseReadyGate(room, true);
+  }, READY_CAP_MS);
+}
+
+function humansReady(room, gate) {
+  // only humans dealt into THIS game: a code-joiner seated mid-countdown waits for the next turn and never holds anyone up
+  const dealt = room.game && Array.isArray(room.game.turnOrder) ? new Set(room.game.turnOrder) : null;
+  return room.players
+    .filter((p) => !p.isBot && p.connection && p.connection.readyState === 1 && (!dealt || dealt.has(p.id)))
+    .every((p) => gate.ready.has(p.id));
+}
+
+function releaseReadyGate(room, force) {
+  const gate = room.readyGate;
+  if (!gate || !gate.countdownDone) return;
+  if (!force && !humansReady(room, gate)) return;
+  const { startFn } = gate;
+  clearCountdownTimeout(room); // drops the gate + the cap timer
+  guardRoom(room, 'countdown_start_error', () => startFn(room));
+}
+
+/** client_ready from a seated player: their input is live. A no-op outside a turn-1 hold. */
+function markClientReady(room, connectionId) {
+  const gate = room && room.readyGate;
+  if (!gate || !room.players.some((p) => p.id === connectionId)) return;
+  gate.ready.add(connectionId);
+  releaseReadyGate(room, false);
 }
 
 /**
@@ -1143,7 +1199,7 @@ function startGameInner(room, opts = {}) {
   } else {
     // Turn-based Word Bomb: send the first turn immediately, delay its timer.
     broadcastToRoom(room, buildTurnUpdatePayload(room));
-    scheduleTimerAfterCountdown(room, startTurnTimer);
+    scheduleFirstTurnAfterReady(room, startTurnTimer);
   }
 
   return { room };
@@ -1644,6 +1700,8 @@ function stopHouseRooms() {
 }
 
 module.exports = {
+  markClientReady,
+  READY_CAP_MS,
   createRoom,
   createHouseRoom,
   startHouseRooms,

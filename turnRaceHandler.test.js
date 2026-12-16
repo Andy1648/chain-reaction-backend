@@ -33,6 +33,7 @@ const {
   joinRoom,
   startGame,
   handleWordSubmission,
+  markClientReady,
   _resetRoomsForTesting,
 } = require('./roomManager');
 const gameLogic = require('./gameLogic');
@@ -73,6 +74,9 @@ function startedWordBombRoom() {
   joinRoom(room.code, p2, 'P2');
   room.difficultyKey = 'chill';
   startGame(room);
+  // both clients' boards are live (dec16: turn 1's clock waits for client_ready, capped) - so the countdown starts it
+  markClientReady(room, host.id);
+  markClientReady(room, p2.id);
   test.mock.timers.tick(COUNTDOWN_DELAY_MS); // countdown fires -> startTurnTimer
   return { room, host, p2 };
 }

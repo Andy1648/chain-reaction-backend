@@ -92,6 +92,9 @@ async function liveRoom(gameType = 'word-bomb') {
   host.send('start_game', {});
   await host.waitFor('game_started', 6000);
   await guest.waitFor('game_started', 6000);
+  // both boards live, as a current client says (dec16): Word Bomb turn 1's clock starts on the 3 s countdown, not the 8 s cap
+  host.send('client_ready', {});
+  guest.send('client_ready', {});
   return { host, guest, code };
 }
 
