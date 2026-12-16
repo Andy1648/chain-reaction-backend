@@ -753,7 +753,6 @@ function scheduleFirstTurnAfterReady(room, startFn) {
   }, COUNTDOWN_DELAY_MS);
   room.readyCapTimeout = setTimeout(() => {
     room.readyCapTimeout = null;
-    if (room.readyGate === gate && !gate.countdownDone) return; // (unreachable: the cap is longer than the countdown)
     releaseReadyGate(room, true);
   }, READY_CAP_MS);
 }
