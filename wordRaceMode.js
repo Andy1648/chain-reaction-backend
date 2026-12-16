@@ -148,7 +148,9 @@ function start(room, helpers) {
     },
   });
 
-  helpers.scheduleTimerAfterCountdown(room, () => goRace(room, helpers));
+  // dec16: go waits for every racer's client_ready too (after the 3 s count, capped at 8 s); the client opens its input on
+  // race_go only, so a held go never shows anyone an input the server would refuse.
+  (helpers.scheduleAfterReady || helpers.scheduleTimerAfterCountdown)(room, () => goRace(room, helpers));
 }
 
 function goRace(room, helpers) {
