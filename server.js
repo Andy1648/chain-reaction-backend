@@ -55,6 +55,7 @@ const {
   listPublicRooms,
   quickPlay,
   startGame,
+  markClientReady,
   resetGame,
   addBot,
   removeBot,
@@ -727,6 +728,12 @@ wss.on('connection', (ws) => {
           break;
         }
 
+        // FIRST-TURN READY (dec16): the client's input is live. Word Bomb holds turn 1's clock for it (capped);
+        // anywhere else it's a no-op. No reply.
+        case 'client_ready': {
+          markClientReady(getRoomForConnection(ws), ws.id);
+          break;
+        }
         // Real-time typing relay (BombParty style): rebroadcast the current
         // player's in-progress text to everyone else so they see it keystroke
         // by keystroke. Deliberately lightweight - no game-state mutation, no
