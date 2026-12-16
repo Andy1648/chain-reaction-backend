@@ -128,14 +128,19 @@ test('a HUMAN sits down in a house lobby: drift stops, players join one at a tim
   for (let i = 1; i < counts.length; i += 1) assert.ok(counts[i] - counts[i - 1] <= 1, `one at a time (${counts})`);
 });
 
-test('a human leaving before the start: the clock cancels if they were the only human; the room stays', async () => {
+// The room's clock after its only human leaves follows the HOUSE rule (e1c73c2, nov24: a house lobby runs the same clock with
+// bots only, so it reads like a real room): 2+ bots still seated -> it keeps a clock, 1 bot -> none. This test predates that
+// rule and asserted 'no clock' outright, so it failed whenever the random roster had 2+ bots (about 1 run in 3).
+test('a human leaving before the start: the room stays, and its clock is the bots-only house clock (none under 2 seated)', async () => {
   const room = await openOne();
   const me = conn();
   rm.joinRoom(room.code, me, 'ANDY');
   await wait(5);
   rm.removePlayer(room, me.id);
   assert.equal(rm.getRoom(room.code), room, 'still listed');
-  assert.equal(room.autoStartAt, null, 'no clock without a human');
+  assert.ok(room.players.every((p) => p.isBot), 'only the house bots are left');
+  if (room.players.length >= 2) assert.equal(typeof room.autoStartAt, 'number', 'a full house lobby keeps its clock');
+  else assert.equal(room.autoStartAt, null, 'one bot alone: no clock');
 });
 
 test('a FINISHED house game with a WATCHER goes back to its lobby (the watcher is not dropped)', async () => {
