@@ -759,10 +759,13 @@ function scheduleFirstTurnAfterReady(room, startFn) {
 }
 
 function humansReady(room, gate) {
-  // only humans dealt into THIS game (Word Bomb's turnOrder / Word Race's racers): a code-joiner seated mid-countdown
+  // only humans dealt into THIS game (Word Bomb's turnOrder / Word Race's racers / LONGSHOT's players): a code-joiner seated mid-countdown
   // waits for the next turn / race and never holds anyone up. Blitz has neither: every connected human counts.
   const g = room.game;
-  const ids = g && Array.isArray(g.turnOrder) ? g.turnOrder : g && Array.isArray(g.racers) ? g.racers.map((r) => r.id) : null;
+  let ids = null;
+  if (g && Array.isArray(g.turnOrder)) ids = g.turnOrder;
+  else if (g && Array.isArray(g.racers)) ids = g.racers.map((r) => r.id);
+  else if (g && g.gameType === 'oddball' && Array.isArray(g.players)) ids = g.players.map((p) => p.id); // LONGSHOT
   const dealt = ids ? new Set(ids) : null;
   return room.players
     .filter((p) => !p.isBot && p.connection && p.connection.readyState === 1 && (!dealt || dealt.has(p.id)))

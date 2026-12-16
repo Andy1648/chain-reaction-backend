@@ -97,7 +97,9 @@ function start(room, helpers) {
   const now = Date.now();
   g.goAt = now + COUNTDOWN_MS;
   helpers.broadcastToRoom(room, { type: 'odd_start', payload: startPayload(room, now) });
-  helpers.scheduleTimerAfterCountdown(room, () => openRound(room, helpers));
+  // dec16: prompt 1 waits for every player's client_ready too (after the 3 s count, capped at 8 s); the client opens
+  // its input on odd_round only, so a held prompt never shows anyone an input the server would refuse.
+  (helpers.scheduleAfterReady || helpers.scheduleTimerAfterCountdown)(room, () => openRound(room, helpers));
 }
 // each player's hero rides along: the fill bots sit down after the last room_update
 function startPayload(room, now) {

@@ -241,3 +241,54 @@ test('Word Race: both ready early → race_go on the 3 s count; a slow racer hol
     assert.equal(raceLive(room), true);
   } finally { test.mock.timers.reset(); }
 });
+
+// ---- LONGSHOT (oddball) prompt 1 (dec16) ----------------------------------------------------------------------------
+function twoOdd() {
+  const a = conn();
+  const b = conn();
+  const { room } = createRoom(a, 'A');
+  joinRoom(room.code, b, 'B');
+  room.gameType = 'oddball';
+  return { room, a, b };
+}
+const promptOpen = (room) => !!(room.game && room.game.status === 'aim');
+const roundFrames = (c) => c.received.filter((m) => m.type === 'odd_round').length;
+
+test('LONGSHOT: both ready → prompt 1 on the 3 s count; a slow player holds it; a missing one releases at the cap', () => {
+  test.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+  try {
+    const { room, a, b } = twoOdd();
+    assert.ok(!startGame(room).error);
+    markClientReady(room, a.id);
+    markClientReady(room, b.id);
+    test.mock.timers.tick(2999);
+    assert.equal(promptOpen(room), false);
+    test.mock.timers.tick(1);
+    assert.equal(promptOpen(room), true);
+    assert.equal(roundFrames(a), 1);
+  } finally { test.mock.timers.reset(); }
+  _resetRoomsForTesting();
+  test.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+  try {
+    const { room, a, b } = twoOdd();
+    startGame(room);
+    markClientReady(room, a.id);
+    test.mock.timers.tick(6000);
+    assert.equal(promptOpen(room), false, 'held for the slow player');
+    assert.equal(roundFrames(a), 0, 'no odd_round during the hold');
+    markClientReady(room, b.id);
+    assert.equal(promptOpen(room), true);
+    assert.equal(roundFrames(b), 1);
+  } finally { test.mock.timers.reset(); }
+  _resetRoomsForTesting();
+  test.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+  try {
+    const { room, a } = twoOdd();
+    startGame(room);
+    markClientReady(room, a.id);
+    test.mock.timers.tick(READY_CAP_MS - 1);
+    assert.equal(promptOpen(room), false);
+    test.mock.timers.tick(1);
+    assert.equal(promptOpen(room), true);
+  } finally { test.mock.timers.reset(); }
+});
