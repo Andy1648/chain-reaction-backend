@@ -190,3 +190,54 @@ test('Blitz solo: the one human gates it (a bot is never waited for)', () => {
     assert.equal(roundRunning(room), true);
   } finally { test.mock.timers.reset(); }
 });
+
+// ---- Word Race go (dec16) -----------------------------------------------------------------------------------------
+function twoRace() {
+  const a = conn();
+  const b = conn();
+  const { room } = createRoom(a, 'A');
+  joinRoom(room.code, b, 'B');
+  room.gameType = 'word-race';
+  return { room, a, b };
+}
+const raceLive = (room) => room.game && room.game.status === 'in_progress';
+const goFrames = (c) => c.received.filter((m) => m.type === 'race_go').length;
+
+test('Word Race: both ready early → race_go on the 3 s count; a slow racer holds it; a missing one releases at the cap', () => {
+  test.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+  try {
+    const { room, a, b } = twoRace();
+    assert.ok(!startGame(room).error);
+    markClientReady(room, a.id);
+    markClientReady(room, b.id);
+    test.mock.timers.tick(2999);
+    assert.equal(raceLive(room), false);
+    test.mock.timers.tick(1);
+    assert.equal(raceLive(room), true);
+    assert.equal(goFrames(a), 1);
+  } finally { test.mock.timers.reset(); }
+  _resetRoomsForTesting();
+  test.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+  try {
+    const { room, a, b } = twoRace();
+    startGame(room);
+    markClientReady(room, a.id);
+    test.mock.timers.tick(6000);
+    assert.equal(raceLive(room), false, 'held for the slow racer');
+    assert.equal(goFrames(a), 0, 'no race_go during the hold');
+    markClientReady(room, b.id);
+    assert.equal(raceLive(room), true);
+    assert.equal(goFrames(b), 1);
+  } finally { test.mock.timers.reset(); }
+  _resetRoomsForTesting();
+  test.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+  try {
+    const { room, a } = twoRace();
+    startGame(room);
+    markClientReady(room, a.id);
+    test.mock.timers.tick(READY_CAP_MS - 1);
+    assert.equal(raceLive(room), false);
+    test.mock.timers.tick(1);
+    assert.equal(raceLive(room), true);
+  } finally { test.mock.timers.reset(); }
+});

@@ -51,6 +51,7 @@ const houseRooms = require('./houseRooms');
 const t5Helpers = {
   broadcastToRoom,
   scheduleTimerAfterCountdown,
+  scheduleAfterReady: scheduleFirstTurnAfterReady, // dec16: Word Race holds race_go behind the client_ready gate
   clearTurnTimer,
   clearRoundTimer,
   touchRoom,
@@ -758,8 +759,11 @@ function scheduleFirstTurnAfterReady(room, startFn) {
 }
 
 function humansReady(room, gate) {
-  // only humans dealt into THIS game: a code-joiner seated mid-countdown waits for the next turn and never holds anyone up
-  const dealt = room.game && Array.isArray(room.game.turnOrder) ? new Set(room.game.turnOrder) : null;
+  // only humans dealt into THIS game (Word Bomb's turnOrder / Word Race's racers): a code-joiner seated mid-countdown
+  // waits for the next turn / race and never holds anyone up. Blitz has neither: every connected human counts.
+  const g = room.game;
+  const ids = g && Array.isArray(g.turnOrder) ? g.turnOrder : g && Array.isArray(g.racers) ? g.racers.map((r) => r.id) : null;
+  const dealt = ids ? new Set(ids) : null;
   return room.players
     .filter((p) => !p.isBot && p.connection && p.connection.readyState === 1 && (!dealt || dealt.has(p.id)))
     .every((p) => gate.ready.has(p.id));
