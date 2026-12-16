@@ -91,7 +91,7 @@ const MAX_PLAYERS_PER_ROOM = 8;
 // countdown to be safe. The round_start / turn_update message is still sent
 // immediately so the countdown can play; only the timer waits.
 const COUNTDOWN_DELAY_MS = 3000;
-// FIRST-TURN READY HOLD (dec16): Word Bomb's turn 1 clock waits for every connected human to say client_ready (sent
+// FIRST-TURN READY HOLD (dec16): Word Bomb's turn 1 / Category Blitz's round 1 clock waits for every connected human to say client_ready (sent
 // when their input goes live), and never longer than this - one dead or old client can't stall a room. Measured on a
 // Fast 3G + 4x CPU Chromebook profile: the client went typeable ~9 s after game_started, with the timer already at 5/14.
 const READY_CAP_MS = 8000;
@@ -736,7 +736,7 @@ function scheduleTimerAfterCountdown(room, startFn) {
 }
 
 /**
- * Word Bomb turn 1 (dec16): like scheduleTimerAfterCountdown, but the clock starts at
+ * Word Bomb turn 1 / Category Blitz round 1 (dec16): like scheduleTimerAfterCountdown, but the clock starts at
  * max(the 3 s countdown, every connected human's client_ready), capped at READY_CAP_MS.
  * A client that never sends client_ready (an old bundle) gets the cap. Any clearTurnTimer /
  * clearCountdownTimeout (a word accepted during the hold, a skip, a rematch, the room closing)
@@ -1192,7 +1192,8 @@ function startGameInner(room, opts = {}) {
         ...(room.game.daily ? { daily: room.game.daily } : {}),
       },
     });
-    scheduleTimerAfterCountdown(room, startRoundTimer);
+    // round 1 waits for every human's client_ready too (dec16, capped) - later rounds keep the fixed countdown
+    scheduleFirstTurnAfterReady(room, startRoundTimer);
   } else if (t5Modes[room.gameType]) {
     // [T5] experimental modes own their opening broadcast + first timer.
     t5Modes[room.gameType].start(room, t5Helpers);

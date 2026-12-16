@@ -128,3 +128,65 @@ test('a human who joins mid-countdown (dealt in next turn) is not waited for', (
     assert.equal(clockRunning(room), true);
   } finally { test.mock.timers.reset(); }
 });
+
+// ---- Category Blitz round 1 (dec16) ------------------------------------------------------------------------------
+function twoBlitz() {
+  const a = conn();
+  const b = conn();
+  const { room } = createRoom(a, 'A');
+  joinRoom(room.code, b, 'B');
+  room.gameType = 'category-blitz';
+  return { room, a, b };
+}
+const roundRunning = (room) => !!room.roundTimerInterval;
+
+test('Blitz round 1: both ready early → the round clock starts on the 3 s countdown', () => {
+  test.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  try {
+    const { room, a, b } = twoBlitz();
+    assert.ok(!startGame(room).error);
+    markClientReady(room, a.id);
+    markClientReady(room, b.id);
+    test.mock.timers.tick(2999);
+    assert.equal(roundRunning(room), false);
+    test.mock.timers.tick(1);
+    assert.equal(roundRunning(room), true);
+  } finally { test.mock.timers.reset(); }
+});
+
+test('Blitz round 1: a slow client holds the clock until its client_ready; a missing one releases at the cap', () => {
+  test.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  try {
+    const { room, a, b } = twoBlitz();
+    startGame(room);
+    markClientReady(room, a.id);
+    test.mock.timers.tick(6000);
+    assert.equal(roundRunning(room), false, 'held for the slow client');
+    markClientReady(room, b.id);
+    assert.equal(roundRunning(room), true);
+  } finally { test.mock.timers.reset(); }
+  _resetRoomsForTesting();
+  test.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  try {
+    const { room, a } = twoBlitz();
+    startGame(room);
+    markClientReady(room, a.id);
+    test.mock.timers.tick(READY_CAP_MS - 1);
+    assert.equal(roundRunning(room), false);
+    test.mock.timers.tick(1);
+    assert.equal(roundRunning(room), true);
+  } finally { test.mock.timers.reset(); }
+});
+
+test('Blitz solo: the one human gates it (a bot is never waited for)', () => {
+  test.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  try {
+    const a = conn();
+    const { room } = createRoom(a, 'A');
+    room.gameType = 'category-blitz';
+    startGame(room); // solo Blitz: one player, no bot needed
+    markClientReady(room, a.id);
+    test.mock.timers.tick(3000);
+    assert.equal(roundRunning(room), true);
+  } finally { test.mock.timers.reset(); }
+});

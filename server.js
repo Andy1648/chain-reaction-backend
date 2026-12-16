@@ -728,7 +728,7 @@ wss.on('connection', (ws) => {
           break;
         }
 
-        // FIRST-TURN READY (dec16): the client's input is live. Word Bomb holds turn 1's clock for it (capped);
+        // FIRST-TURN READY (dec16): the client's input is live. Word Bomb turn 1 / Blitz round 1 hold their clock for it (capped);
         // anywhere else it's a no-op. No reply.
         case 'client_ready': {
           markClientReady(getRoomForConnection(ws), ws.id);
